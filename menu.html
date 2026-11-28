@@ -125,6 +125,37 @@ main{padding:6px 16px 40px}
 .note{margin-top:14px;font-size:14px;color:#7A5410;background:#FFF6E5;border:1px solid #F2D9A6;border-radius:14px;padding:10px 12px}
 footer{text-align:center;color:var(--muted);font-size:13px;padding:10px 0 30px}
 
+
+/* สมาชิก */
+.mem-card{margin:14px 0 0;display:flex;align-items:center;gap:12px;background:linear-gradient(135deg,#FFF4DF,#FFE3B8);border:1px solid #F2C98A;border-radius:20px;padding:14px 14px 14px 16px;box-shadow:0 6px 18px rgba(232,163,61,.18);position:relative;overflow:hidden}
+.mem-card::after{content:'';position:absolute;right:-30px;top:-30px;width:110px;height:110px;border-radius:50%;background:rgba(255,255,255,.35)}
+.mem-card .mi{font-size:34px;animation:bob 2.6s ease-in-out infinite}
+.mem-card b{font-family:'Prompt';font-size:17px;display:block;color:#5A3412}
+.mem-card small{display:block;color:#7A5410;font-size:13px;line-height:1.35}
+.mem-card .mb{margin-left:auto;position:relative;z-index:1;display:flex;flex-direction:column;gap:6px;align-items:stretch}
+.mem-card button,.mf .go{font:inherit;font-family:'Prompt';font-weight:600;border:0;background:var(--pri);color:#fff;border-radius:14px;padding:10px 16px;cursor:pointer;min-height:44px;white-space:nowrap}
+.mem-card .lk{background:transparent;color:#7A5410;padding:2px 6px;min-height:0;font-weight:500;font-size:13px;text-decoration:underline}
+.mem-card.soon button{display:none}
+.mf{padding:6px 20px 26px}
+.mf h3{font-size:22px}.mf .sub{color:var(--muted);font-size:14px;margin:4px 0 12px}
+.mf label{display:block;font-size:14px;font-weight:600;margin:12px 0 5px;font-family:'Prompt'}
+.mf label i{font-style:normal;color:#C0392B}
+.mf label span{font-weight:400;color:var(--muted);font-family:'Sarabun'}
+.mf input,.mf select,.mf textarea{width:100%;font:inherit;font-size:16px;padding:11px 12px;border:1px solid var(--line);border-radius:12px;background:#FFFCF8;color:inherit;-webkit-appearance:none;appearance:none}
+.mf input:focus,.mf select:focus,.mf textarea:focus{outline:2px solid var(--acc);border-color:transparent}
+.mf .row{display:grid;grid-template-columns:1fr 1.4fr;gap:8px}
+.mf .ck{display:flex;gap:10px;align-items:flex-start;font-weight:400;font-family:'Sarabun';font-size:13.5px;color:var(--muted);margin-top:14px}
+.mf .ck input{width:22px;height:22px;flex:none;margin-top:1px;-webkit-appearance:checkbox;appearance:auto;accent-color:var(--pri)}
+.mf .go{width:100%;margin-top:16px;font-size:17px;padding:13px}
+.mf .go:disabled{opacity:.6}
+.mf .err{color:#C0392B;font-size:14px;margin-top:10px;min-height:1em}
+.mf .hp{position:absolute;left:-9999px;width:1px;height:1px;opacity:0}
+.mf .ok{text-align:center;padding:10px 0}
+.mf .ok .big{font-size:64px;animation:bob 1.6s ease-in-out infinite}
+.mf .no{display:inline-block;margin-top:10px;font-family:'Prompt';font-size:22px;font-weight:700;background:#FFF4DF;border:2px dashed var(--acc);border-radius:14px;padding:8px 18px;color:var(--pri)}
+.mf .pts{font-family:'Prompt';font-size:46px;font-weight:800;color:var(--pri);line-height:1}
+.mf .rule{margin-top:14px;background:#F7EFE6;border-radius:14px;padding:10px 12px;font-size:14px;text-align:left}
+
 /* sheet */
 .ov{position:fixed;inset:0;background:rgba(20,12,6,.5);z-index:40;opacity:0;pointer-events:none;transition:.25s}
 .ov.on{opacity:1;pointer-events:auto}
@@ -290,7 +321,7 @@ let srchT;
 function boot() {
   if (!D) try { const c = localStorage.getItem('bp_menu'); if (c) { D = JSON.parse(c); lastSig = sig(D); render(); } } catch (e) {}
   fetchDisplay(d => {
-    if (!window.BP_API && publicBase(d.config) && !/noredir/.test(location.search)) { goPublic(publicBase(d.config) + 'menu.html' + (/src=qr/.test(location.search) ? '?src=qr' : '')); return; }
+    if (!window.BP_API && publicBase(d.config) && !/noredir/.test(location.search)) { goPublic(publicBase(d.config) + 'menu.html' + (() => { const q = location.search.replace(/^\?/, '').split('&').filter(x => /^(src|join)=/.test(x)).join('&'); return q ? '?' + q : ''; })()); return; }
     TR.view();
     const s2 = sig(d); D = d;
     try { localStorage.setItem('bp_menu', JSON.stringify(d)); } catch (e) {}
@@ -382,6 +413,7 @@ function render() {
       ${cats.map((k, i) => `<a class="chip" data-go="s-${i}">${esc(k.emoji)} ${esc(k.name)}</a>`).join('')}</div>
   </div>
   <main id="main">
+    ${memCardHtml(c)}
     ${so.length ? `<div class="soldnote">🙏 วันนี้หมดแล้ว: ${so.map(m => esc(nm(m))).join(', ')}</div>` : ''}
     ${D.promosNow.length ? `<section class="sec" id="s-promo"><div class="sec-h"><h2>🎉 โปรโมชัน</h2></div><div class="promos">${D.promosNow.map(p => p.kind === 'poster' ? `<div class="promo poster-m"><img src="${esc(sz(p.image2 || p.image, 900))}" decoding="async" alt="${esc(p.title || '')}"></div>` : `<div class="promo">${p.image ? `<img src="${esc(sz(p.image, 900))}" decoding="async" alt="">` : ''}
       <div class="tx"><span class="k">โปรโมชัน</span><h3>${esc(p.title)}</h3>${p.subtitle ? `<div>${esc(p.subtitle)}</div>` : ''}${p.price ? `<span class="pp">${esc(p.price)}</span>` : ''}</div></div>`).join('')}</div></section>` : ''}
@@ -396,7 +428,7 @@ function render() {
       ${c.phone ? `<div class="r"><i>📞</i><div>${esc(c.phone)}</div></div>` : ''}</div>` : ''}
     <footer>${esc(c.footerText || '')}<br>ราคาอาจเปลี่ยนแปลงได้ • อัปเดตอัตโนมัติจากร้าน</footer>
   </main>`;
-  bind(); reveal();
+  bind(); reveal(); autoJoin();
 }
 function listHtml(q) {
   q = q.trim().toLowerCase();
@@ -435,7 +467,7 @@ function bind() {
   if (!window.__spy) { addEventListener('scroll', spy, { passive:true }); window.__spy = 1; } spy();
 }
 document.addEventListener('click', e => {
-  const it = e.target.closest('[data-item]'); if (it) openItem(it.dataset.item);
+  const it = e.target.closest('[data-item]'); if (it && !e.target.closest('[data-mem]')) openItem(it.dataset.item);
   if (e.target.id === 'ov' || e.target.closest('.x') || e.target.closest('.grab')) closeItem();
 });
 function openItem(name) {
@@ -452,6 +484,89 @@ function openItem(name) {
   $('#ov').classList.add('on'); $('#sheet').classList.add('on');
 }
 function closeItem() { $('#ov').classList.remove('on'); $('#sheet').classList.remove('on'); }
+
+/* ---------- สมาชิก & สะสมแต้ม ---------- */
+const MONTHS = ['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
+const memLive = c => String(c.memberOn) === 'Y' && (!c.memberStart || String(c.memberStart) <= ymd());
+const memSoon = c => String(c.memberOn) === 'Y' && c.memberStart && String(c.memberStart) > ymd();
+const thDate = d => { const x = String(d).split('-'); return x.length === 3 ? `${+x[2]} ${MONTHS[+x[1] - 1]} ${+x[0] + 543}` : d; };
+const myMem = () => { try { return JSON.parse(localStorage.getItem('bp_member') || 'null'); } catch (e) { return null; } };
+function memCardHtml(c) {
+  if (!memLive(c) && !memSoon(c)) return '';
+  const me = myMem();
+  if (memSoon(c)) return `<div class="mem-card soon"><div class="mi">🎁</div><div><b>เร็ว ๆ นี้! สมาชิกสะสมแต้ม</b><small>${esc(c.memberTitle || '')}</small><small>เปิดรับสมัคร ${esc(thDate(c.memberStart))}</small></div></div>`;
+  return `<div class="mem-card"><div class="mi">🎁</div><div>${me ? `<b>สวัสดีคุณ${esc(me.name || 'สมาชิก')} 👋</b><small>สมาชิก ${esc(me.no || '')} • แจ้งเบอร์ที่เคาน์เตอร์เพื่อสะสมแต้ม</small>`
+    : `<b>สมัครสมาชิกฟรี สะสมแต้ม</b>${c.memberTitle ? `<small>🎉 ${esc(c.memberTitle)}</small>` : ''}<small>${num(c.memberEarn) ? `ทุก ${num(c.memberEarn)} บาท = 1 แต้ม` : ''}${c.memberReward ? ' • ' + esc(c.memberReward) : ''}</small>`}</div>
+    <div class="mb">${me ? '' : '<button data-mem="join">สมัครเลย</button>'}<button class="lk" data-mem="pts">${me ? 'เช็กแต้มของฉัน' : 'เป็นสมาชิกแล้ว? เช็กแต้ม'}</button></div></div>`;
+}
+function api(name, p, ok, fail) {
+  if (window.BP_API) {
+    const q = Object.keys(p).map(k => encodeURIComponent(k) + '=' + encodeURIComponent(p[k])).join('&');
+    fetch(window.BP_API + (window.BP_API.indexOf('?') > -1 ? '&' : '?') + 'api=' + name + '&' + q, { cache:'no-store' }).then(r => r.json()).then(ok).catch(fail);
+  } else if (window.google && google.script && google.script.run) google.script.run.withSuccessHandler(ok).withFailureHandler(fail)[name === 'join' ? 'joinMember' : 'checkPoints'](p);
+  else fail(new Error('offline'));
+}
+const bdSel = () => `<div class="row"><select name="bday" required><option value="">วันที่</option>${Array.from({ length:31 }, (_, i) => `<option>${i + 1}</option>`).join('')}</select>
+  <select name="bmonth" required><option value="">เดือน</option>${MONTHS.map((m, i) => `<option value="${i + 1}">${m}</option>`).join('')}</select></div>`;
+function openSheet(html) { $('#sheet').innerHTML = `<div class="grab"></div><button class="x">✕</button>${html}`; $('#ov').classList.add('on'); $('#sheet').classList.add('on'); $('#sheet').scrollTop = 0; }
+function openJoin() {
+  const c = D.config;
+  if (!memLive(c)) { toast(memSoon(c) ? 'เปิดรับสมัคร ' + thDate(c.memberStart) : 'ยังไม่เปิดรับสมัครสมาชิก'); return; }
+  openSheet(`<form class="mf" id="mf" novalidate><h3>🎁 สมัครสมาชิก ${esc(c.shopName)}</h3>
+    <div class="sub">${c.memberTitle ? '🎉 ' + esc(c.memberTitle) + '<br>' : ''}${num(c.memberEarn) ? `ทุก ${num(c.memberEarn)} บาท รับ 1 แต้ม` : ''}${c.memberReward ? ' • ' + esc(c.memberReward) : ''}</div>
+    <label>ชื่อ-นามสกุล <i>*</i></label><input name="name" autocomplete="name" maxlength="80" placeholder="เช่น สมใจ ใจดี">
+    <label>เบอร์โทรศัพท์ <i>*</i> <span>(ใช้เป็นรหัสสะสมแต้ม)</span></label><input name="phone" type="tel" inputmode="numeric" autocomplete="tel" maxlength="12" placeholder="08x-xxx-xxxx">
+    <label>วันเกิด <i>*</i> <span>(วันและเดือน ไม่ต้องใส่ปี)</span></label>${bdSel()}
+    <label>ที่อยู่ <span>(ไม่บังคับ)</span></label><textarea name="address" rows="2" maxlength="300" placeholder="บ้านเลขที่ หมู่ ตำบล อำเภอ"></textarea>
+    <input class="hp" name="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+    <label class="ck"><input type="checkbox" name="consent" value="1"> ยินยอมให้ร้านเก็บข้อมูลนี้ เพื่อสะสมแต้ม แจ้งโปรโมชัน และมอบสิทธิพิเศษวันเกิด ร้านจะไม่เปิดเผยข้อมูลให้ผู้อื่น และขอลบข้อมูลได้ทุกเมื่อ</label>
+    <div class="err" id="mErr"></div><button class="go" type="submit">สมัครสมาชิก</button></form>`);
+  $('#mf').onsubmit = e => {
+    e.preventDefault();
+    const f = e.target, v = k => (f.elements[k].value || '').trim(), err = t => { $('#mErr').textContent = t; };
+    const phone = v('phone').replace(/\D/g, '');
+    if (!v('name')) return err('กรุณากรอกชื่อ');
+    if (!/^0\d{8,9}$/.test(phone)) return err('เบอร์โทรไม่ถูกต้อง (ตัวเลข 9–10 หลัก ขึ้นต้นด้วย 0)');
+    if (!v('bday') || !v('bmonth')) return err('กรุณาเลือกวันและเดือนเกิด');
+    if (!f.elements.consent.checked) return err('กรุณากดยินยอมก่อนสมัคร');
+    err(''); const b = f.querySelector('.go'); b.disabled = true; b.textContent = 'กำลังสมัคร…';
+    const src = (/[?&]src=(\w+)/.exec(location.search) || [])[1] || 'menu';
+    api('join', { name:v('name'), phone, bday:v('bday'), bmonth:v('bmonth'), address:v('address'), consent:'1', hp:v('hp'), src }, r => {
+      if (!r || !r.ok) { b.disabled = false; b.textContent = 'สมัครสมาชิก'; return err((r && r.msg) || 'สมัครไม่สำเร็จ ลองใหม่อีกครั้ง'); }
+      try { localStorage.setItem('bp_member', JSON.stringify({ name:(r.name || v('name')).split(' ')[0], no:r.no || '', phone })); } catch (x) {}
+      openSheet(`<div class="mf"><div class="ok"><div class="big">${r.existed ? '🙌' : '🎉'}</div><h3>${r.existed ? 'คุณเป็นสมาชิกอยู่แล้ว' : 'สมัครสำเร็จ ยินดีต้อนรับ!'}</h3>
+        <div class="sub">คุณ${esc(r.name || v('name'))}</div>${r.no ? `<div class="no">สมาชิก ${esc(r.no)}</div>` : ''}${r.existed && r.points != null ? `<div class="sub" style="margin-top:8px">แต้มสะสม <b>${num(r.points)}</b> แต้ม</div>` : ''}
+        <div class="rule">📱 ทุกครั้งที่ซื้อ <b>แจ้งเบอร์ ${esc(phone)}</b> ที่เคาน์เตอร์ เพื่อสะสมแต้ม<br>${num(D.config.memberEarn) ? `☕ ทุก ${num(D.config.memberEarn)} บาท = 1 แต้ม<br>` : ''}${D.config.memberReward ? '🎁 ' + esc(D.config.memberReward) + '<br>' : ''}🎂 รับสิทธิพิเศษในเดือนเกิด</div>
+        <button class="go" data-mem="close">ดูเมนูต่อ ☕</button></div></div>`);
+      rerenderKeep();
+    }, () => { b.disabled = false; b.textContent = 'สมัครสมาชิก'; err('เชื่อมต่อไม่ได้ ลองใหม่อีกครั้ง'); });
+  };
+}
+function openPts() {
+  const me = myMem();
+  openSheet(`<form class="mf" id="pf" novalidate><h3>⭐ เช็กแต้มสะสม</h3><div class="sub">กรอกเบอร์โทรและวันเกิดที่ใช้สมัคร</div>
+    <label>เบอร์โทรศัพท์</label><input name="phone" type="tel" inputmode="numeric" maxlength="12" value="${esc(me && me.phone || '')}">
+    <label>วันเกิด</label>${bdSel()}<div class="err" id="pErr"></div><button class="go" type="submit">เช็กแต้ม</button>
+    ${memLive(D.config) && !me ? '<div class="sub" style="text-align:center;margin-top:12px">ยังไม่เป็นสมาชิก? <a href="#" data-mem="join" style="color:var(--pri);font-weight:600">สมัครฟรี</a></div>' : ''}</form>`);
+  $('#pf').onsubmit = e => {
+    e.preventDefault(); const f = e.target, b = f.querySelector('.go');
+    b.disabled = true; b.textContent = 'กำลังตรวจ…';
+    api('pts', { phone:f.elements.phone.value.replace(/\D/g, ''), bday:f.elements.bday.value, bmonth:f.elements.bmonth.value }, r => {
+      b.disabled = false; b.textContent = 'เช็กแต้ม';
+      if (!r || !r.ok) { $('#pErr').textContent = (r && r.msg) || 'ไม่พบข้อมูล'; return; }
+      const c = D.config, need = (String(c.memberReward || '').match(/(\d+)\s*แต้ม/) || [])[1];
+      openSheet(`<div class="mf"><div class="ok"><div class="sub">คุณ${esc(r.name)} • สมาชิก ${esc(r.no)}</div><div class="pts">${num(r.points)}</div><div class="sub">แต้มสะสม</div>
+        ${need ? `<div class="rule">${num(r.points) >= +need ? `🎉 แต้มพอแลกแล้ว! แจ้งพนักงานได้เลย<br>` : `อีก <b>${+need - num(r.points)}</b> แต้ม แลกรางวัลได้<br>`}🎁 ${esc(c.memberReward)}</div>` : ''}
+        <button class="go" data-mem="close">ตกลง</button></div></div>`);
+    }, () => { b.disabled = false; b.textContent = 'เช็กแต้ม'; $('#pErr').textContent = 'เชื่อมต่อไม่ได้ ลองใหม่อีกครั้ง'; });
+  };
+}
+document.addEventListener('click', e => {
+  const m = e.target.closest('[data-mem]'); if (!m) return; e.preventDefault();
+  if (m.dataset.mem === 'join') openJoin(); else if (m.dataset.mem === 'pts') openPts(); else closeItem();
+});
+let joinAsked = false;
+function autoJoin() { if (joinAsked || !/[?&]join=1/.test(location.search) || !D) return; joinAsked = true; setTimeout(() => { if (myMem()) openPts(); else openJoin(); }, 400); }
 let io;
 function reveal() {
   if (!('IntersectionObserver' in window)) { document.querySelectorAll('.reveal').forEach(x => x.classList.add('in')); return; }

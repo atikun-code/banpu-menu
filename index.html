@@ -156,6 +156,8 @@ body.role-focus .slide.on,body.role-board .slide.on{transition:none;animation:pg
 .qrs-img img{display:block;width:calc(42*var(--u));height:calc(42*var(--u))}
 .qrs-t h3{font-size:calc(var(--fs)*5.4*var(--u));color:var(--acc);font-weight:800;line-height:1.15}
 .qrs-t p{font-size:calc(var(--fs)*2.6*var(--u));opacity:.85;margin:calc(1*var(--u)) 0}
+.mem .qrs-img{position:relative}.mem-free{position:absolute;right:calc(-2*var(--u));top:calc(1.5*var(--u));background:var(--acc);color:#2b1a0e;font-weight:800;font-size:calc(var(--fs)*2.4*var(--u));padding:calc(.8*var(--u)) calc(2*var(--u));border-radius:99px;transform:rotate(8deg);box-shadow:0 calc(.6*var(--u)) calc(2*var(--u)) rgba(0,0,0,.35)}
+.mem-k{display:inline-block;font-size:calc(var(--fs)*2.3*var(--u));background:rgba(255,255,255,.12);padding:calc(.5*var(--u)) calc(1.6*var(--u));border-radius:99px;margin-bottom:calc(1.2*var(--u))}
 .qrs-t ul{list-style:none;font-size:calc(var(--fs)*2.4*var(--u));display:grid;gap:calc(.5*var(--u));opacity:.9}
 @keyframes popUp{from{opacity:0;transform:translateY(calc(2*var(--u))) scale(.96)}to{opacity:1;transform:none}}
 
@@ -571,6 +573,8 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt
 const num = v => { const n = Number(v); return isFinite(n) ? n : 0; };
 const thMonth = m => { if (!m) return ''; const [y, mm] = String(m).split('-').map(Number); return `${TH_M[mm - 1]} ${y + 543}`; };
 const menuUrl = () => { const u = menuLink(D); return u + (u.indexOf('?') > -1 ? '&' : '?') + 'src=qr'; };
+const joinUrl = () => { const u = menuLink(D); return u + (u.indexOf('?') > -1 ? '&' : '?') + 'join=1&src=qrm'; };
+const memLive = c => String(c.memberOn) === 'Y' && (!c.memberStart || String(c.memberStart) <= ymd());
 const qrSrc = (txt, size) => H + 'api.qrserver.com/v1/create-qr-code/?margin=0&size=' + (size || 300) + 'x' + (size || 300) + '&data=' + encodeURIComponent(txt);
 let D = null, slides = [], idx = 0, timer = null, orient = '';
 
@@ -583,10 +587,10 @@ function load(first) {
 let FEST = null, SLOT = null, DAYKEY = '', SLOTKEY = '', FS = 1, CLOSE = null;
 /** ลำดับหน้าบนจอ: config.slideOrder = [{k, on}] • ไม่ได้ตั้ง = ค่าเริ่มต้น • หมวดใหม่ต่อท้ายอัตโนมัติ */
 const ORDER_DEF = {
-  '':    { on: ['closed', 'fest', 'top', 'spot', 'poster', 'promo'], off: ['board', 'new', 'upsell', 'qrs', 'focus'], cats: true },
-  board: { on: ['closed', 'board'], off: ['fest', 'promo', 'poster', 'top', 'upsell', 'spot', 'new', 'qrs', 'focus'], cats: false },
-  promo: { on: ['closed', 'fest', 'top', 'spot', 'new', 'upsell', 'poster', 'promo', 'qrs'], off: ['board', 'focus'], cats: false },
-  focus: { on: ['closed', 'focus'], off: ['fest', 'top', 'spot', 'new', 'upsell', 'poster', 'promo', 'qrs', 'board'], cats: false }
+  '':    { on: ['closed', 'fest', 'top', 'spot', 'poster', 'promo', 'member'], off: ['board', 'new', 'upsell', 'qrs', 'focus'], cats: true },
+  board: { on: ['closed', 'board'], off: ['fest', 'promo', 'poster', 'top', 'upsell', 'spot', 'new', 'qrs', 'focus', 'member'], cats: false },
+  promo: { on: ['closed', 'fest', 'top', 'spot', 'new', 'upsell', 'poster', 'promo', 'member', 'qrs'], off: ['board', 'focus'], cats: false },
+  focus: { on: ['closed', 'focus'], off: ['fest', 'top', 'spot', 'new', 'upsell', 'poster', 'promo', 'qrs', 'board', 'member'], cats: false }
 };
 function slideOrder(c, cats) {
   const key = ROLE ? 'slideOrder_' + ROLE : 'slideOrder', def = ORDER_DEF[ROLE];
@@ -713,6 +717,7 @@ function build() {
   B.new = P.cat ? [] : D.menu.filter(m => /ใหม่|new/i.test(m.badge || '') && !m.soldOut).slice(0, 4).map(m => ({ html: spotHtml(m, null, land, '✨ เมนูใหม่ ลองเลย!'), sec: spotSec + 2, cls:'spotslide' }));
   B.upsell = P.cat ? [] : upsellHtml(land);
   B.qrs = P.cat || !D.appUrl ? [] : [{ html: qrSlideHtml(land), sec: 10, cls:'qrslide' }];
+  B.member = P.cat || !memLive(c) ? [] : [{ html: memberSlideHtml(land), sec: 12, cls:'qrslide memslide' }];
   PEAK = ROLE === 'promo' && inPeak(c);
   const order = slideOrder(c, cats);
   let catsDone = false;
@@ -1023,6 +1028,13 @@ function qrSlideHtml(land) {
     <div class="qrs-t"><h3>สแกนดูเมนูทั้งหมด</h3><p>ราคา • รูปเมนู • โปรโมชัน • เมนูขายดี</p>
     <ul>${c.openTime && c.closeTime ? `<li>🕖 เปิด ${esc(c.openTime)}–${esc(c.closeTime)} น.</li>` : ''}${c.line ? `<li>💬 LINE ${esc(c.line)}</li>` : ''}${c.facebook ? `<li>📘 ${esc(c.facebook)}</li>` : ''}${c.wifiName ? `<li>📶 Wi-Fi ${esc(c.wifiName)}</li>` : ''}</ul></div></div>`;
 }
+function memberSlideHtml(land) {
+  const c = D.config, perks = String(c.memberPerks || '').split(/[•\n]/).map(x => x.trim()).filter(Boolean);
+  return `<div class="qrs mem ${land ? 'ql' : 'qp'}"><div class="qrs-img"><img src="${qrSrc(joinUrl(), 600)}" alt=""><div class="mem-free">สมัครฟรี!</div></div>
+    <div class="qrs-t">${c.memberTitle ? `<div class="mem-k">🎉 ${esc(c.memberTitle)}</div>` : ''}<h3>สมัครสมาชิก<br>สะสมแต้ม 🎁</h3>
+    <p>สแกน QR กรอกชื่อ เบอร์โทร วันเกิด ไม่ถึง 1 นาที</p>
+    <ul>${num(c.memberEarn) ? `<li>☕ ทุก ${num(c.memberEarn)} บาท รับ 1 แต้ม</li>` : ''}${c.memberReward ? `<li>🎁 ${esc(c.memberReward)}</li>` : ''}${perks.map(x => `<li>✨ ${esc(x)}</li>`).join('')}</ul></div></div>`;
+}
 function topHtml(top, land) {
   const big = top.slice(0, 3), rest = top.slice(3);
   const sp = ['✨','⭐','✨','🌟','✨'].map((s, i) => `<span class="spark" style="left:${8 + i * 20}%;top:${10 + (i % 2) * 55}%;animation-delay:${i * .5}s">${s}</span>`).join('');
@@ -1145,6 +1157,9 @@ function buildQr() {
   const c = D.config;
   document.body.className = 'print'; document.documentElement.className = 'print';
   const logo = c.logo ? `<img src="${esc(c.logo)}">` : '☕';
+  if (P.join) { const one = `<div class="tent"><div class="lg">${logo}</div><h2>${esc(c.shopName)}</h2><div class="s1">🎁 สมัครสมาชิก สะสมแต้ม</div>
+    <img class="q" src="${qrSrc(joinUrl(), 500)}"><div class="s2">${c.memberTitle ? esc(c.memberTitle) + '<br>' : ''}${num(c.memberEarn) ? `ทุก ${num(c.memberEarn)} บาท = 1 แต้ม • ` : ''}${esc(c.memberReward || '')}</div></div>`;
+    document.getElementById('root').innerHTML = `<div class="pbar">ป้าย QR สมัครสมาชิก (A4 ตัดได้ 4 ใบ) &nbsp; <button onclick="print()">🖨️ พิมพ์</button></div><div class="tents">${one}${one}${one}${one}</div>`; return; }
   const one = `<div class="tent"><div class="lg">${logo}</div><h2>${esc(c.shopName)}</h2><div class="s1">📱 สแกนดูเมนู</div>
     <img class="q" src="${qrSrc(menuUrl(), 500)}"><div class="s2">ดูเมนู ราคา และโปรโมชันล่าสุดบนมือถือ</div>
     ${c.wifiName ? `<div class="wf">📶 Wi-Fi <b>${esc(c.wifiName)}</b>${c.wifiPass ? ` • รหัส <b>${esc(c.wifiPass)}</b>` : ''}</div>` : ''}</div>`;
