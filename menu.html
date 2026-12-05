@@ -155,6 +155,11 @@ footer{text-align:center;color:var(--muted);font-size:13px;padding:10px 0 30px}
 .ost{display:flex;gap:10px;align-items:center;padding:12px;border-radius:14px;background:#FFFBF5;border:1px solid var(--line);margin-top:8px}.ost b{font-family:'Prompt';font-size:18px}.ost small{margin-left:auto;color:var(--muted)}
 body.has-cart main{padding-bottom:90px}
 
+.oc-acts{display:flex;gap:8px;margin-top:10px}
+.oc-acts button{flex:1;min-height:46px;border-radius:14px;border:1.5px solid var(--line);background:#fff;font:inherit;font-size:14.5px;color:inherit;cursor:pointer}
+.oc-acts button.cx{color:#C0392B;border-color:#F0C4BE}
+.oc-acts button.sure{background:#C0392B;color:#fff;border-color:#C0392B;font-weight:600}
+.ost-w{margin-top:8px}.ost-w .ost{margin-top:0}
 /* สมาชิก */
 .mem-card{margin:14px 0 0;display:flex;align-items:center;gap:12px;background:linear-gradient(135deg,#FFF4DF,#FFE3B8);border:1px solid #F2C98A;border-radius:20px;padding:14px 14px 14px 16px;box-shadow:0 6px 18px rgba(232,163,61,.18);position:relative;overflow:hidden}
 .mem-card::after{content:'';position:absolute;right:-30px;top:-30px;width:110px;height:110px;border-radius:50%;background:rgba(255,255,255,.35)}
@@ -603,17 +608,31 @@ function sendOrder() {
   api('order', { d: JSON.stringify(d) }, r => {
     if (!r || !r.ok) { b.disabled = false; b.textContent = 'ส่งออเดอร์ 🛵'; return err((r && r.msg) || 'ส่งไม่สำเร็จ'); }
     lsSet('bp_member', Object.assign(me, { phone, bday, bmonth, name: me.name || r.name }));
-    const os = lsGet('bp_orders', []).filter(o => o.date === ymd()); os.push({ id:r.id, no:r.no, date:ymd(), status:'new', total:r.total }); lsSet('bp_orders', os);
+    const os = lsGet('bp_orders', []).filter(o => o.date === ymd()); os.push({ id:r.id, no:r.no, date:ymd(), status:'new', total:r.total, items: CART.map(it => Object.assign({}, it)) }); lsSet('bp_orders', os);
     CART = []; saveCart();
     openSheet(`<div class="mf"><div class="ok"><div class="big">🛵</div><h3>ส่งออเดอร์แล้ว!</h3><div class="no">${esc(r.no)}</div>
       <div class="sub" style="margin-top:10px">รวม <b>${num(r.total)} บาท</b> • จ่ายที่ร้านตอนมารับ</div>
-      <div class="rule" id="oSt">⏳ รอร้านรับออเดอร์ — หน้านี้จะอัปเดตเอง</div><button class="go" data-mem="close">ดูเมนูต่อ</button></div></div>`);
+      <div class="rule" id="oSt">⏳ รอร้านรับออเดอร์ — หน้านี้จะอัปเดตเอง</div>${ocActs(r.id)}<button class="go" data-mem="close">ดูเมนูต่อ</button></div></div>`);
     pollOrders();
   }, () => { b.disabled = false; b.textContent = 'ส่งออเดอร์ 🛵'; err('เชื่อมต่อไม่ได้ ลองใหม่อีกครั้ง'); });
 }
+const ocActs = id => `<div class="oc-acts" data-oid="${esc(id)}"><button data-ocx="edit">✏️ แก้ไขออเดอร์</button><button data-ocx="cancel" class="cx">ยกเลิกออเดอร์</button></div>`;
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-ocx]'); if (!b) return; e.preventDefault();
+  const box = b.closest('.oc-acts'), id = box.dataset.oid, edit = b.dataset.ocx === 'edit';
+  if (!b.dataset.sure) { box.querySelectorAll('button').forEach(x => { delete x.dataset.sure; x.classList.remove('sure'); }); b.dataset.sure = '1'; b.classList.add('sure'); b.textContent = edit ? 'แตะอีกครั้ง: ยกเลิกแล้วกลับไปแก้ในตะกร้า' : 'แตะอีกครั้งเพื่อยืนยันยกเลิก'; return; }
+  const me = myMem() || {}; b.disabled = true; b.textContent = 'กำลังยกเลิก…';
+  api('ocancel', { phone: me.phone, id }, r => {
+    const all = lsGet('bp_orders', []), o = all.find(x => x.id === id);
+    if (!r || !r.ok) { toast(((r && r.msg) || 'ยกเลิกไม่สำเร็จ') + (r && r.phone ? ' ☎️ ' + r.phone : '')); if (r && r.status && o) { o.status = r.status; lsSet('bp_orders', all); } openOrderStatus(); return; }
+    if (o) { o.status = 'cancelled'; lsSet('bp_orders', all); }
+    if (edit && o && o.items) { CART = o.items.concat(CART); saveCart(); openCart(); toast('ยกเลิกแล้ว — แก้ไขในตะกร้าแล้วกดส่งใหม่ได้เลย'); }
+    else { closeItem(); drawCartBar(); toast('ยกเลิกออเดอร์ ' + (r.no || '') + ' แล้ว'); }
+  }, () => { b.disabled = false; toast('เชื่อมต่อไม่ได้ ลองใหม่อีกครั้ง'); });
+});
 function openOrderStatus() {
   const os = lsGet('bp_orders', []).filter(o => o.date === ymd());
-  openSheet(`<div class="mf"><h3>🛵 ออเดอร์วันนี้</h3>${os.slice().reverse().map(o => `<div class="ost"><b>${esc(o.no)}</b><span>${esc(ST_TXT[o.status] || '')}</span><small>${num(o.total)} ฿</small></div>`).join('')}<button class="go" data-mem="close">ปิด</button></div>`);
+  openSheet(`<div class="mf"><h3>🛵 ออเดอร์วันนี้</h3>${os.slice().reverse().map(o => `<div class="ost-w"><div class="ost"><b>${esc(o.no)}</b><span>${esc(ST_TXT[o.status] || '')}</span><small>${num(o.total)} ฿</small></div>${o.status === 'new' ? ocActs(o.id) : ''}</div>`).join('')}<button class="go" data-mem="close">ปิด</button></div>`);
   pollOrders();
 }
 let pollT;
@@ -623,7 +642,8 @@ function pollOrders() {
   if (!os.length || !me.phone) { drawCartBar(); return; }
   api('ostat', { phone: me.phone, id: os.map(o => o.id).join(',') }, r => {
     if (r && r.ok) { const all = lsGet('bp_orders', []); r.list.forEach(x => { const o = all.find(y => y.id === x.id); if (o) { if (o.status !== x.status && x.status === 'done') { toast('✅ ' + x.no + ' ทำเสร็จแล้ว มารับได้เลย'); try { navigator.vibrate && navigator.vibrate([200, 100, 200]); } catch (e) {} } o.status = x.status; } }); lsSet('bp_orders', all);
-      const st = $('#oSt'), last = all[all.length - 1]; if (st && last) st.textContent = ST_TXT[last.status] || ''; }
+      const st = $('#oSt'), last = all[all.length - 1]; if (st && last) st.textContent = ST_TXT[last.status] || '';
+      all.forEach(o => { if (o.status !== 'new') document.querySelectorAll(`.oc-acts[data-oid="${o.id}"]`).forEach(x => x.remove()); }); }
     drawCartBar(); pollT = setTimeout(pollOrders, 20000);
   }, () => { pollT = setTimeout(pollOrders, 30000); });
 }
@@ -646,7 +666,7 @@ function api(name, p, ok, fail) {
   if (window.BP_API) {
     const q = Object.keys(p).map(k => encodeURIComponent(k) + '=' + encodeURIComponent(p[k])).join('&');
     fetch(window.BP_API + (window.BP_API.indexOf('?') > -1 ? '&' : '?') + 'api=' + name + '&' + q, { cache:'no-store' }).then(r => r.json()).then(ok).catch(fail);
-  } else if (window.google && google.script && google.script.run) google.script.run.withSuccessHandler(ok).withFailureHandler(fail)[{ join:'joinMember', pts:'checkPoints', order:'placeOrder', ostat:'orderStatus', oinfo:'orderInfo' }[name]](p);
+  } else if (window.google && google.script && google.script.run) google.script.run.withSuccessHandler(ok).withFailureHandler(fail)[{ join:'joinMember', pts:'checkPoints', order:'placeOrder', ostat:'orderStatus', oinfo:'orderInfo', ocancel:'cancelOrder' }[name]](p);
   else fail(new Error('offline'));
 }
 const bdSel = () => `<div class="row"><select name="bday" required><option value="">วันที่</option>${Array.from({ length:31 }, (_, i) => `<option>${i + 1}</option>`).join('')}</select>
