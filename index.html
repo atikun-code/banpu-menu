@@ -509,6 +509,12 @@ function fetchDisplay(ok, fail) {
       .catch(function (e) { fail(e || new Error('โหลดข้อมูลไม่สำเร็จ')); });
   } else google.script.run.withSuccessHandler(ok).withFailureHandler(fail).getDisplayData();
 }
+/** เช็กว่ามีการแก้ข้อมูล หรือสั่ง "ขึ้นจอเดี๋ยวนี้" หรือไม่ (เบามาก เรียกทุก 20 วินาที) */
+function fetchPin(ok) {
+  if (window.BP_API) fetch(window.BP_API + (window.BP_API.indexOf('?') > -1 ? '&' : '?') + 'api=pin&t=' + Date.now(), { cache: 'no-store' })
+    .then(function (r) { return r.json(); }).then(ok).catch(function () {});
+  else if (window.google && google.script) google.script.run.withSuccessHandler(ok).withFailureHandler(function () {}).getPin();
+}
 /** ลิงก์เมนูลูกค้า: ถ้ามีเว็บสาธารณะ (publicUrl) ใช้ menu.html ของเว็บนั้น */
 function publicBase(cfg) { var u = String((cfg && cfg.publicUrl) || '').trim(); return u ? u.replace(/[?#].*$/, '').replace(/index\.html$/, '').replace(/\/?$/, '/') : ''; }
 function menuLink(D) {
@@ -563,6 +569,81 @@ function promoNow(p, now) {
   if (p.timeTo && t >= p.timeTo) return false;
   return true;
 }
+/* ---------- 📝 ป้ายข้อความ (Promos kind='text') ใช้ร่วมกันทั้งจอหน้าร้านและหน้าตัวอย่างในระบบจัดการ ---------- */
+var TXT_BG = { theme:'สีร้าน', acc:'ส้มสด', cream:'ครีม', dark:'ดำ', green:'เขียว', red:'แดง', blue:'น้ำเงิน', pink:'ชมพู' };
+var TXT_LAYOUT = { center:'ตัวใหญ่ตรงกลาง', qr:'ข้อความ + QR ใหญ่', list:'หัวข้อ + รายการ ✓', photo:'รูปพื้นหลัง + ข้อความ' };
+var TXT_CSS = '' +
+'.tx{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;overflow:hidden;border-radius:calc(2.4*var(--u));color:#fff;--tz:1;--hc:var(--acc)}' +
+'.tx-bg-theme{background:radial-gradient(circle at 20% 15%,rgba(255,255,255,.14),transparent 45%),linear-gradient(150deg,var(--pri),var(--bg))}' +
+'.tx-bg-acc{background:linear-gradient(150deg,var(--acc),#C9671B);color:#2B1708;--hc:#fff}' +
+'.tx-bg-cream{background:linear-gradient(160deg,#FFF8EC,#F3E2C7);color:#3A2414;--hc:#C2621A}' +
+'.tx-bg-dark{background:linear-gradient(160deg,#1E1E1E,#050505)}' +
+'.tx-bg-green{background:linear-gradient(150deg,#1F7A4D,#0B3B24);--hc:#FFE27A}' +
+'.tx-bg-red{background:linear-gradient(150deg,#C62828,#5E0D0D);--hc:#FFE27A}' +
+'.tx-bg-blue{background:linear-gradient(150deg,#1F5FAF,#0A2350);--hc:#FFD54F}' +
+'.tx-bg-pink{background:linear-gradient(150deg,#E05A8A,#7A1F44);--hc:#FFF1A8}' +
+'.tx-in{position:relative;z-index:2;width:100%;padding:calc(4*var(--u)) calc(5*var(--u));text-align:center;display:flex;flex-direction:column;align-items:center;gap:calc(1.4*var(--u))}' +
+'.tx-em{font-size:calc(var(--tz)*13*var(--u));line-height:1;filter:drop-shadow(0 calc(.8*var(--u)) calc(1.5*var(--u)) rgba(0,0,0,.3))}' +
+'.tx-k{display:inline-block;font-weight:800;font-size:calc(var(--tz)*var(--fs,1)*3*var(--u));padding:calc(.5*var(--u)) calc(2.2*var(--u));border-radius:99px;background:rgba(255,255,255,.16);border:calc(.25*var(--u)) solid rgba(255,255,255,.35)}' +
+'.tx-bg-cream .tx-k,.tx-bg-acc .tx-k{background:rgba(0,0,0,.07);border-color:rgba(0,0,0,.15)}' +
+'.tx h2{font-size:calc(var(--tz)*var(--fs,1)*8.6*var(--u));line-height:1.12;font-weight:800;margin:0;text-wrap:balance;text-shadow:0 calc(.5*var(--u)) calc(2*var(--u)) rgba(0,0,0,.25)}' +
+'.tx-bg-cream h2{text-shadow:none}' +
+'.tx .hl{font-style:normal;color:var(--hc)}' +
+'.tx-b{font-size:calc(var(--tz)*var(--fs,1)*3.6*var(--u));line-height:1.45;opacity:.95;display:grid;gap:calc(.4*var(--u))}' +
+'.tx-b div{text-wrap:balance}' +
+'.tx-qr{background:#fff;color:#2B1D14;border-radius:calc(3*var(--u));padding:calc(1.8*var(--u));box-shadow:0 calc(1*var(--u)) calc(5*var(--u)) rgba(0,0,0,.35);display:flex;flex-direction:column;align-items:center;gap:calc(.8*var(--u))}' +
+'.tx-qr img{display:block;width:calc(var(--qz,30)*var(--u));height:calc(var(--qz,30)*var(--u))}' +
+'.tx-qr b{font-size:calc(var(--fs,1)*2.8*var(--u));font-weight:800}' +
+'.tl-center .tx-qr{--qz:22;margin-top:calc(1*var(--u))}' +
+'.tl-qr-l .tx-in{display:grid;grid-template-columns:1fr auto;align-items:center;text-align:left;gap:calc(5*var(--u))}.tl-qr-l .tx-t{display:flex;flex-direction:column;align-items:flex-start;gap:calc(1.4*var(--u))}.tl-qr-l .tx-qr{--qz:40}' +
+'.tl-qr-p .tx-in{gap:calc(2.2*var(--u))}.tl-qr-p .tx-t{display:flex;flex-direction:column;align-items:center;gap:calc(1.4*var(--u))}.tl-qr-p .tx-qr{--qz:46}' +
+'.tl-list .tx-in{align-items:stretch;text-align:left;justify-content:center;height:100%}' +
+'.tl-list .tx-hd{display:flex;align-items:center;gap:calc(2.4*var(--u))}.tl-list .tx-em{font-size:calc(var(--tz)*11*var(--u))}' +
+'.tl-list .tx-b{gap:calc(1.6*var(--u));font-size:calc(var(--tz)*var(--fs,1)*4.4*var(--u));margin-top:calc(1.5*var(--u))}' +
+'.tl-list .tx-b div{display:flex;gap:calc(1.6*var(--u));align-items:flex-start;background:rgba(255,255,255,.1);border-radius:calc(1.6*var(--u));padding:calc(1.2*var(--u)) calc(2*var(--u))}' +
+'.tx-bg-cream .tl-list .tx-b div,.tx-bg-acc.tl-list .tx-b div,.tx-bg-cream.tl-list .tx-b div{background:rgba(0,0,0,.06)}' +
+'.tl-list .tx-b div:before{content:"✓";flex:none;width:1.3em;height:1.3em;border-radius:50%;background:var(--hc);color:#2B1708;font-weight:800;display:grid;place-items:center;font-size:.8em;margin-top:.15em}' +
+'.tl-list .tx-foot{display:flex;align-items:center;gap:calc(3*var(--u));margin-top:calc(2*var(--u))}.tl-list .tx-qr{--qz:20}' +
+'.tl-photo .tx-img{position:absolute;inset:0;background-size:cover;background-position:center;z-index:0}' +
+'.tl-photo:after{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(0deg,rgba(0,0,0,.82),rgba(0,0,0,.15) 65%,transparent)}' +
+'.tl-photo{align-items:flex-end;color:#fff;--hc:var(--acc)}.tl-photo .tx-in{padding-bottom:calc(5*var(--u))}' +
+'.tl-photo .tx-qr{--qz:18;position:absolute;right:calc(3*var(--u));top:calc(3*var(--u))}' +
+'.tx-dots{position:absolute;inset:0;z-index:1;pointer-events:none;background-image:radial-gradient(rgba(255,255,255,.09) calc(.35*var(--u)),transparent calc(.4*var(--u)));background-size:calc(4*var(--u)) calc(4*var(--u))}' +
+'.tx-bg-cream .tx-dots{background-image:radial-gradient(rgba(120,70,30,.08) calc(.35*var(--u)),transparent calc(.4*var(--u)))}' +
+'.on .tx-a,.tx-live .tx-a{animation:txUp .8s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--d,0)*.14s + .2s)}' +
+'.on .tx-em,.tx-live .tx-em{animation:txPop .9s cubic-bezier(.3,1.6,.5,1) both,txBob 3.2s ease-in-out 1s infinite}' +
+'.on .tx-qr,.tx-live .tx-qr{animation:txPop .8s cubic-bezier(.3,1.5,.5,1) .5s both}' +
+'@keyframes txUp{from{opacity:0;transform:translateY(calc(4*var(--u)))}to{opacity:1;transform:none}}' +
+'@keyframes txPop{from{opacity:0;transform:scale(.4)}to{opacity:1;transform:none}}' +
+'@keyframes txBob{50%{transform:translateY(calc(-1.2*var(--u))) rotate(-4deg)}}' +
+'.lite .tx *{animation:none!important}';
+function txtEsc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]; }); }
+/** *คำ* = เน้นสี • ขึ้นบรรทัดใหม่ได้ */
+function txtFmt(s) { return txtEsc(s).replace(/\*([^*\n]+)\*/g, '<em class="hl">$1</em>'); }
+/** o = { land, qrSrc(url,size), qrUrl(p) → url หรือ '' } */
+function txtSlideHtml(p, o) {
+  o = o || {};
+  var lay = TXT_LAYOUT[p.layout] ? p.layout : 'center', bg = TXT_BG[p.bg] ? p.bg : 'theme';
+  if (lay === 'photo' && !p.image) lay = 'center';
+  var tz = { s:.8, m:1, l:1.2, xl:1.4 }[p.size] || 1;
+  var lines = String(p.body || '').split('\n').map(function (x) { return x.trim(); }).filter(Boolean);
+  var url = o.qrUrl ? o.qrUrl(p) : '';
+  var d = 0, a = function () { return ' class="tx-a" style="--d:' + (d++) + '"'; };
+  var qr = url ? '<div class="tx-qr"><img src="' + txtEsc(o.qrSrc(url, 600)) + '" alt="">' + (p.qrCap ? '<b>' + txtEsc(p.qrCap) + '</b>' : '') + '</div>' : '';
+  var em = p.emoji ? '<div class="tx-em">' + txtEsc(p.emoji) + '</div>' : '';
+  var kick = p.subtitle ? '<div' + a() + '><span class="tx-k">' + txtFmt(p.subtitle) + '</span></div>' : '';
+  var h2 = p.title ? '<h2' + a() + '>' + txtFmt(p.title).replace(/\n/g, '<br>') + '</h2>' : '';
+  var body = lines.length ? '<div class="tx-b">' + lines.map(function (x) { return '<div' + a() + '>' + txtFmt(x) + '</div>'; }).join('') + '</div>' : '';
+  var cls = 'tx tl-' + lay + ' tx-bg-' + (lay === 'photo' ? 'dark' : bg) + (lay === 'qr' ? (o.land ? ' tl-qr-l' : ' tl-qr-p') : '') + (o.live ? ' tx-live' : '');
+  var inner;
+  if (lay === 'qr') inner = '<div class="tx-t">' + em + kick + h2 + body + '</div>' + (qr || '<div class="tx-qr"><b>ยังไม่ได้เลือก QR</b></div>');
+  else if (lay === 'list') inner = '<div class="tx-hd">' + em + '<div>' + kick + h2 + '</div></div>' + body + (qr ? '<div class="tx-foot">' + qr + '</div>' : '');
+  else inner = em + kick + h2 + body + qr;
+  return '<div class="' + cls + '" style="--tz:' + tz + '">' + (lay === 'photo' ? '<div class="tx-img" style="background-image:url(\'' + txtEsc(o.img ? o.img(p.image) : p.image) + '\')"></div>' : '<div class="tx-dots"></div>') +
+    '<div class="tx-in">' + inner + '</div></div>';
+}
+/** ป้ายข้อความขึ้นจอไหน: L = จอซ้าย/จอโปรโมต/จอผสม • R = จอขวา (ป้ายราคา) */
+function txtOnRole(p, role) { var s = String(p.screens || 'L'); return role === 'board' ? s.indexOf('R') > -1 : s.indexOf('L') > -1; }
 </script>
 
 <script>
@@ -573,6 +654,9 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt
 const num = v => { const n = Number(v); return isFinite(n) ? n : 0; };
 const thMonth = m => { if (!m) return ''; const [y, mm] = String(m).split('-').map(Number); return `${TH_M[mm - 1]} ${y + 543}`; };
 const menuUrl = () => { const u = menuLink(D); return u + (u.indexOf('?') > -1 ? '&' : '?') + 'src=qr'; };
+const txtQr = p => { const q = String(p.qr || ''); return q === 'menu' ? menuUrl() : q === 'join' ? joinUrl() : /^https?:/i.test(q) ? q : ''; };
+document.head.insertAdjacentHTML('beforeend', '<style>' + TXT_CSS + '.txw{position:relative;flex:1;margin:calc(.6*var(--u)) 0 calc(1.2*var(--u))}.full .txw{margin:0}</style>');
+let PIN = null, SHUF = false, VER = '';
 const joinUrl = () => { const u = menuLink(D); return u + (u.indexOf('?') > -1 ? '&' : '?') + 'join=1&src=qrm'; };
 const memLive = c => String(c.memberOn) === 'Y' && (!c.memberStart || String(c.memberStart) <= ymd());
 const qrSrc = (txt, size) => H + 'api.qrserver.com/v1/create-qr-code/?margin=0&size=' + (size || 300) + 'x' + (size || 300) + '&data=' + encodeURIComponent(txt);
@@ -592,13 +676,21 @@ const ORDER_DEF = {
   promo: { on: ['closed', 'fest', 'top', 'spot', 'new', 'upsell', 'poster', 'promo', 'member', 'qrs'], off: ['board', 'focus'], cats: false },
   focus: { on: ['closed', 'focus'], off: ['fest', 'top', 'spot', 'new', 'upsell', 'poster', 'promo', 'qrs', 'board', 'member'], cats: false }
 };
+function slideModes(c) { try { return JSON.parse(c.slideModes || '{}') || {}; } catch (e) { return {}; } }
+const TXTS = () => (D.promos || []).filter(p => p.kind === 'text');
 function slideOrder(c, cats) {
-  const key = ROLE ? 'slideOrder_' + ROLE : 'slideOrder', def = ORDER_DEF[ROLE];
-  let o = []; try { o = JSON.parse(c[key] || '[]') || []; } catch (e) { o = []; }
+  const key = ROLE ? 'slideOrder_' + ROLE : 'slideOrder', def = ORDER_DEF[ROLE], mode = slideModes(c)[ROLE] || 'custom';
+  let o = []; if (mode !== 'auto') { try { o = JSON.parse(c[key] || '[]') || []; } catch (e) { o = []; } }
   const ck = cats.map(k => 'cat:' + k.name);
   if (!o.length) o = (ROLE ? def.on : ['closed', 'fest', ck[0], 'top', 'spot', 'poster', 'promo']).concat(ROLE ? [] : ck.slice(1)).filter(Boolean).map(k => ({ k }));
   const have = new Set(o.map(x => x.k));
   def.on.concat(def.off).concat(ck).forEach(k => { if (!have.has(k)) o.push({ k, on: def.on.indexOf(k) > -1 || (def.cats && k.indexOf('cat:') === 0) }); });
+  /* ป้ายข้อความ: เฉพาะที่ตั้งให้ขึ้นจอนี้ • ป้ายใหม่ที่ยังไม่อยู่ในลำดับ → แทรกต่อจากประกาศหยุดร้าน */
+  const tx = TXTS().filter(p => txtOnRole(p, ROLE)).map(p => 'txt:' + p.id);
+  o = o.filter(x => x.k.indexOf('txt:') !== 0 || tx.indexOf(x.k) > -1);
+  tx.forEach(k => { if (!have.has(k)) { const i = o.findIndex(x => x.k === 'closed'); o.splice(i + 1, 0, { k, on: true }); } });
+  /* สุ่มลำดับ: ประกาศหยุดร้านอยู่หน้าแรกเสมอ ที่เหลือสลับใหม่ทุกรอบ */
+  if (mode === 'shuffle') { const head = o.filter(x => x.k === 'closed'), rest = o.filter(x => x.k !== 'closed'); for (let i = rest.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [rest[i], rest[j]] = [rest[j], rest[i]]; } o = head.concat(rest); }
   /* โหมดสลับ: ป้ายนิ่ง (ต่อจากประกาศ) → หน้าเคลื่อนไหวตามลำดับของจอโปรโมต → กลับมาป้ายนิ่ง */
   if (MIX) { const pr = slideOrderOf(c, cats, 'promo').filter(x => x.k !== 'focus' && x.k !== 'board'); const i = pr.findIndex(x => x.k === 'closed'); pr.splice(i + 1, 0, { k:'focus', on:true }); return pr; }
   return o;
@@ -704,7 +796,7 @@ function build() {
     if (sc && list.length < 3) list = list.concat(D.menu.filter(m => m.image && !m.soldOut && inSlot(m) && list.indexOf(m) < 0).sort((a, b) => rankOf(a.name) - rankOf(b.name)).slice(0, 3 - list.length));
     list.forEach(m => { const r = rankOf(m.name); B.spot.push({ html: spotHtml(m, r < 10 ? r : null, land), sec: spotSec, cls:'spotslide' }); });
   }
-  const promos = D.promos.filter(p => promoNow(p) && p.kind !== 'poster');
+  const promos = D.promos.filter(p => promoNow(p) && p.kind !== 'poster' && p.kind !== 'text');
   const posters = D.promos.filter(p => promoNow(p) && p.kind === 'poster' && (p.image || p.image2));
   B.promo = c.showPromos !== 'N' && !P.cat ? promos.map(promoHtml) : [];
   B.poster = P.cat ? [] : posters.map(p => ({ html: posterHtml(p, land), sec: Math.max(3, num(p.sec) || 8), cls: p.full === 'Y' ? 'full' : '' }));
@@ -718,6 +810,7 @@ function build() {
   B.upsell = P.cat ? [] : upsellHtml(land);
   B.qrs = P.cat || !D.appUrl ? [] : [{ html: qrSlideHtml(land), sec: 10, cls:'qrslide' }];
   B.member = P.cat || !memLive(c) ? [] : [{ html: memberSlideHtml(land), sec: 12, cls:'qrslide memslide' }];
+  if (!P.cat) TXTS().filter(p => promoNow(p)).forEach(p => B['txt:' + p.id] = [{ html: '<div class="txw">' + txtSlideHtml(p, { land, qrSrc, qrUrl: txtQr, img: u => sz(u, 1920) }) + '</div>', sec: Math.max(3, num(p.sec) || 10), cls: 'txtslide' + (p.full === 'Y' ? ' full' : '') }]);
   PEAK = ROLE === 'promo' && inPeak(c);
   const order = slideOrder(c, cats);
   let catsDone = false;
@@ -732,6 +825,9 @@ function build() {
   /* ช่วงเร่งด่วน (จอโปรโมต): เหลือเฉพาะประกาศ + ขายดี + เฟรมเด่น → ลูกค้าตัดสินใจเร็ว คิวไม่ยาว */
   if (PEAK) { const keep = new Set([].concat(B.closed, B.top, B.spot)); const f = slides.filter(x => keep.has(x)); if (f.length) slides = f; }
   if (!slides.length && ROLE === 'board') slides = B.board.slice();
+  /* 📌 ขึ้นจอเดี๋ยวนี้ (สั่งจากระบบจัดการ): แสดงเฉพาะหน้านั้นจนหมดเวลา */
+  if (PIN && B[PIN.k] && B[PIN.k].length) slides = B[PIN.k].slice();
+  SHUF = (slideModes(c)[MIX ? 'promo' : ROLE] || '') === 'shuffle';
   if (!slides.length && ROLE === 'focus') slides = B.focus.slice();
   /* ป้ายราคามีหน้าเดียว: ค้างไว้นาน ๆ แต่ถ้ามีหน้าอื่นด้วย (เช่น ประกาศหยุด/โปร) ให้วนกลับมาที่ป้ายราคาบ่อย ๆ */
   if (slides.length > 1) slides = slides.map(x => x && x.sec === 600 ? Object.assign({}, x, { sec: 40 }) : x);
@@ -976,7 +1072,7 @@ function focusLoop() {
   clearTimeout(FOC.t);
   const sec = Math.max(2, num(P.spot) || num(fcfg().sec) || num(D && D.config && D.config.spotSeconds) || 5);
   FOC.t = setTimeout(() => {
-    if (FOC.next) { FOC.next = false; const ss = document.querySelectorAll('.slide'); idx = (idx + 1) % ss.length; show(idx); setTimeout(() => focusStep(true), 900); }
+    if (FOC.next) { FOC.next = false; const ss = document.querySelectorAll('.slide'); idx = (idx + 1) % ss.length; if (!idx && SHUF) { build(); return; } show(idx); setTimeout(() => focusStep(true), 900); }
     else focusStep();
     focusLoop();
   }, sec * 1000);
@@ -1084,7 +1180,7 @@ function show(i) {
   if (pr) { pr.style.transition = 'none'; pr.style.width = '0'; void pr.offsetWidth; pr.style.transition = `width ${sec}s linear`; pr.style.width = '100%'; }
   clearTimeout(timer);
   const isF = ss[i] && ss[i].classList.contains('focusslide');
-  if (ss.length > 1 && !isF) timer = setTimeout(() => { idx = (i + 1) % ss.length; show(idx); }, sec * 1000);
+  if (ss.length > 1 && !isF) timer = setTimeout(() => { idx = (i + 1) % ss.length; if (!idx && SHUF) return build(); show(idx); }, sec * 1000);
   if (isF || (ss[i] && ss[i].querySelector('.board[data-fit]'))) fitBoards();
   if (isF) setTimeout(() => focusStep(true), 400);
 }
@@ -1169,6 +1265,20 @@ function buildQr() {
 /* ---------------- boot ---------------- */
 load(true);
 setInterval(tick, 10000);
+/* เช็กทุก 20 วินาที: แก้ข้อมูลในระบบแล้วจอเปลี่ยนตามทันที • 📌 ปักหน้าที่สั่งขึ้นจอ */
+function pollPin() {
+  if (!D || P.view === 'print' || P.view === 'qr' || P.preview) return;
+  fetchPin(r => {
+    if (!r) return;
+    if (VER && r.ver && r.ver !== VER) { VER = r.ver; return load(false); }
+    VER = r.ver || VER;
+    const x = r.pin, mine = x && x.k && x.left > 0 && (!x.scr || x.scr === 'all' || x.scr === (ROLE0 === 'board' ? 'R' : 'L'));
+    const nx = mine ? { k: x.k, id: x.id, until: Date.now() + x.left } : null;
+    if ((nx && nx.id) !== (PIN && PIN.id)) { PIN = nx; idx = 0; build(); }
+  });
+}
+setInterval(pollPin, 20000); setTimeout(pollPin, 3000);
+setInterval(() => { if (PIN && PIN.until < Date.now()) { PIN = null; idx = 0; build(); } }, 5000);
 setInterval(() => { if (!D || P.view === 'print' || P.view === 'qr') return; if (ymd() !== DAYKEY) { theme(); build(); return; } if (slotKey(activeSlot(D.config)) !== SLOTKEY && !P.cat) build(); }, 30000);
 setInterval(() => { if (P.view !== 'print' && P.view !== 'qr') load(false); }, 10 * 60 * 1000);
 setTimeout(() => location.reload(), 6 * 3600 * 1000);
