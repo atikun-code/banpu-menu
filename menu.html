@@ -134,7 +134,15 @@ footer{text-align:center;color:var(--muted);font-size:13px;padding:10px 0 30px}
 .ob-chips button{font:inherit;font-size:15px;min-height:46px;padding:8px 14px;border-radius:14px;border:1.5px solid var(--line);background:#fff;color:inherit;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.15;-webkit-tap-highlight-color:transparent}
 .ob-chips button small{font-size:11.5px;color:var(--muted)}
 .ob-chips button.on{background:var(--pri);border-color:var(--pri);color:#fff}.ob-chips button.on small{color:#F3E2CF}
-.ob-chips.sw button{flex:1 1 30%}
+.ob-chips.sw{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.ob-chips.sw button{min-height:40px;padding:5px 4px;font-size:14px;flex-direction:row;gap:4px}
+.ob-chips.tp{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.ob-chips.tp button{min-height:40px;padding:5px 4px;font-size:13.5px;flex-direction:row;flex-wrap:wrap;gap:0 4px;text-align:center}
+.ob-chips.tp button small{font-size:12px;font-weight:600;color:var(--pri)}.ob-chips.tp button.on small{color:#F3E2CF}
+.ob-chips.tp button.more{grid-column:1/-1;border-style:dashed;color:var(--pri);font-weight:600;background:#FFFCF8}
+.ob-chips.tp:not(.all) button.xt{display:none}
+.ob-l b{color:var(--pri)}
+@media (max-width:340px){.ob-chips.tp,.ob-chips.sw{grid-template-columns:repeat(2,1fr)}}
 .ob-note{width:100%;font:inherit;font-size:16px;padding:11px 12px;border:1px solid var(--line);border-radius:12px;background:#FFFCF8}
 .ob-foot{position:sticky;bottom:-1px;display:flex;gap:10px;align-items:center;margin-top:14px;padding:10px 0 4px;background:var(--card,#fff)}
 .ob-q{display:flex;align-items:center;border:1.5px solid var(--line);border-radius:14px;overflow:hidden}
@@ -630,7 +638,7 @@ function orderBuilder(m) {
   return `<div class="ob" id="ob">
     ${ps.length > 1 ? `<div class="ob-l">เลือกแบบ</div><div class="ob-chips" data-ob="variant">${ps.map(p => `<button class="${p[0] === it.variant ? 'on' : ''}" data-v="${esc(p[0])}">${p[0] === 'ร้อน' ? '🔥' : p[0] === 'เย็น' ? '🧊' : '🌀'} ${esc(p[0])} <small>${num(p[1])}฿</small></button>`).join('')}</div>` : ''}
     ${drink ? `<div class="ob-l">ความหวาน</div><div class="ob-chips sw" data-ob="sweet">${SWEET.map(s => `<button class="${s[0] === it.sweet ? 'on' : ''}" data-v="${esc(s[0])}">${s[1]}${s[2] ? `<small>${s[2]}</small>` : ''}</button>`).join('')}</div>` : ''}
-    ${drink && D.addons.length ? `<div class="ob-l">เพิ่มท็อปปิ้ง <span>(เลือกได้หลายอย่าง)</span></div><div class="ob-chips" data-ob="tops" data-multi="1">${D.addons.map(a => `<button data-v="${esc(a.key)}">${esc(a.name)} <small>+${num(a.price)}฿</small></button>`).join('')}</div>` : ''}
+    ${drink && D.addons.length ? `<div class="ob-l">เพิ่มท็อปปิ้ง <span>(เลือกได้หลายอย่าง)</span> <b id="obTc"></b></div><div class="ob-chips tp ${D.addons.length <= 9 ? 'all' : ''}" data-ob="tops" data-multi="1">${D.addons.map((a, i) => `<button class="${i >= 9 ? 'xt' : ''}" data-v="${esc(a.key)}">${esc(String(a.name).replace(/^เพิ่ม\s*/, ''))} <small>+${num(a.price)}</small></button>`).join('')}${D.addons.length > 9 ? `<button class="more" data-obmore>＋ ดูท็อปปิ้งอื่นอีก ${D.addons.length - 9} อย่าง ▾</button>` : ''}</div>` : ''}
     <div class="ob-l">อยากบอกร้านเพิ่ม <span>(ไม่บังคับ)</span></div>
     <input class="ob-note" id="obNote" maxlength="80" placeholder="${drink ? 'เช่น น้ำแข็งน้อย, ไม่ใส่วิป' : 'เช่น อุ่นร้อน'}">
     <div class="ob-foot"><div class="ob-q"><button data-obq="-1">−</button><b id="obQ">1</b><button data-obq="1">+</button></div>
@@ -638,9 +646,10 @@ function orderBuilder(m) {
 }
 function obRefresh() { const q = $('#obQ'), t = $('#obT'); if (q) q.textContent = PICK.qty; if (t) t.textContent = num(itemPrice(PICK)) + ' ฿'; }
 document.addEventListener('click', e => {
+  const mo = e.target.closest('[data-obmore]'); if (mo) { mo.parentElement.classList.add('all'); mo.remove(); return; }
   const ch = e.target.closest('[data-ob] button');
   if (ch && PICK) { const g = ch.parentElement, k = g.dataset.ob;
-    if (g.dataset.multi) { ch.classList.toggle('on'); PICK.tops = [...g.querySelectorAll('.on')].map(b => b.dataset.v); }
+    if (g.dataset.multi) { ch.classList.toggle('on'); PICK.tops = [...g.querySelectorAll('.on')].map(b => b.dataset.v); const tc = $('#obTc'); if (tc) tc.textContent = PICK.tops.length ? '✓ เลือกแล้ว ' + PICK.tops.length : ''; }
     else { g.querySelectorAll('button').forEach(b => b.classList.toggle('on', b === ch)); PICK[k] = ch.dataset.v; }
     obRefresh(); return; }
   const qb = e.target.closest('[data-obq]'); if (qb && PICK) { PICK.qty = Math.max(1, Math.min(20, PICK.qty + +qb.dataset.obq)); obRefresh(); return; }

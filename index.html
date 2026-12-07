@@ -1002,7 +1002,7 @@ function boardPages(cats, land, opt) {
   const total = blocks.reduce((x, b) => x + b.n, 0), np = Math.max(1, Math.ceil(total / cap)), capE = Math.min(cap, Math.ceil(total / np * 1.08));
   blocks.forEach(b => { if (cur.length && rows + b.n > capE && pages.length < np - 1) { pages.push(cur); cur = []; rows = 0; } cur.push(b); rows += b.n; });
   if (cur.length) pages.push(cur);
-  const add = D.addons || [];
+  const add = (D.addons || []).slice(0, 12);
   const addHtml = add.length && !opt.noAdd ? `<div class="bd-add"><b>➕ เพิ่มความอร่อย</b>${add.map(a => `<span>${esc(a.name)} <em>+${num(a.price)}</em></span>`).join('')}</div>` : '';
   return pages.map((pg, i) => {
     /* แบ่งหมวดลงคอลัมน์ให้สูงใกล้เคียงกัน */
