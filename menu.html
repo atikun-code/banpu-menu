@@ -142,6 +142,17 @@ footer{text-align:center;color:var(--muted);font-size:13px;padding:10px 0 30px}
 .ob-chips.tp button.more{grid-column:1/-1;border-style:dashed;color:var(--pri);font-weight:600;background:#FFFCF8}
 .ob-chips.tp:not(.all) button.xt{display:none}
 .ob-l b{color:var(--pri)}
+.paysel{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:6px}.paysel button{min-height:54px}
+.paybox{margin:14px 0 4px;padding:14px;border:2px solid #1B5E9E;border-radius:18px;background:#F3F8FD;text-align:center}
+.pb-h{font-family:'Prompt';font-weight:600;font-size:16px;color:#0E3D6B}.pb-h b{font-size:20px}
+.pb-qr{display:block;width:min(240px,70vw);height:auto;aspect-ratio:1;margin:10px auto;background:#fff;border-radius:12px;border:1px solid #D5E3F2}
+.pb-to{font-size:14.5px;line-height:1.6}.pb-cp{font:inherit;font-size:12px;border:1px solid #9DB8D6;background:#fff;border-radius:8px;padding:2px 8px;margin-left:4px;cursor:pointer}
+.pb-steps{text-align:left;font-size:13.5px;margin:10px 0;padding-left:20px;line-height:1.55;color:#34465A}
+.pb-up{display:flex!important;justify-content:center;align-items:center;cursor:pointer;background:#1B5E9E!important}.pb-up.busy{opacity:.7;pointer-events:none}
+.pay-st{font-size:14px;font-weight:600;border-radius:10px;padding:7px 10px;margin:8px 0}.pay-st a{color:inherit;margin-left:6px}
+.ps-wait{background:#FFF4E0;color:#8A5A00}.ps-slip{background:#E8F1FB;color:#1B5E9E}.ps-paid{background:#E6F4EA;color:#1E6B3A}
+.ob-chips.nq{gap:6px;margin-bottom:8px}.ob-chips.nq button{flex-direction:row;white-space:nowrap;min-height:38px;padding:5px 12px;font-size:14px;border-radius:99px}
+.ob-chips.nq button.on:before{content:'✓ '}
 @media (max-width:340px){.ob-chips.tp,.ob-chips.sw{grid-template-columns:repeat(2,1fr)}}
 .ob-note{width:100%;font:inherit;font-size:16px;padding:11px 12px;border:1px solid var(--line);border-radius:12px;background:#FFFCF8}
 .ob-foot{position:sticky;bottom:-1px;display:flex;gap:10px;align-items:center;margin-top:14px;padding:10px 0 4px;background:var(--card,#fff)}
@@ -612,7 +623,8 @@ function closeItem() { $('#ov').classList.remove('on'); $('#sheet').classList.re
 /* =========================================================
    🛵 สั่งออนไลน์ (สมาชิก) — ตะกร้า + ส่งออเดอร์
    ========================================================= */
-const SWEET = [['ไม่หวาน (0%)', 'ไม่หวาน', '0%'], ['หวานน้อย (25%)', 'หวานน้อย', '25%'], ['หวานกลาง (50%)', 'หวานกลาง', '50%'], ['หวานลดลง (75%)', 'หวานลดลง', '75%'], ['หวานปกติ (100%)', 'หวานปกติ', '100%'], ['*** แยกน้ำ ***', 'แยกน้ำ', '']];
+const SWEET = [['ไม่หวาน (0%)', 'ไม่หวาน', '0%'], ['หวานน้อย (25%)', 'หวานน้อย', '25%'], ['หวานกลาง (50%)', 'หวานกลาง', '50%'], ['หวานลดลง (75%)', 'หวานลดลง', '75%'], ['หวานปกติ (100%)', 'หวานปกติ', '100%']];
+const NOTE_Q = ['แยกน้ำ', 'น้ำแข็งน้อย', 'แยกน้ำแข็ง', 'ไม่รับหลอด'];
 const orderOn = () => String(D.config.orderOn) === 'Y';
 const isSnack = m => !(num(m.priceHot) || num(m.priceIced) || num(m.priceBlend)) && /แซนด์|กินเล่น|ขนม|เบเกอรี|snack|bakery/i.test(m.category || '');
 const lsGet = (k, d) => { try { return JSON.parse(localStorage.getItem(k) || 'null') || d; } catch (e) { return d; } };
@@ -640,12 +652,16 @@ function orderBuilder(m) {
     ${drink ? `<div class="ob-l">ความหวาน</div><div class="ob-chips sw" data-ob="sweet">${SWEET.map(s => `<button class="${s[0] === it.sweet ? 'on' : ''}" data-v="${esc(s[0])}">${s[1]}${s[2] ? `<small>${s[2]}</small>` : ''}</button>`).join('')}</div>` : ''}
     ${drink && D.addons.length ? `<div class="ob-l">เพิ่มท็อปปิ้ง <span>(เลือกได้หลายอย่าง)</span> <b id="obTc"></b></div><div class="ob-chips tp ${D.addons.length <= 9 ? 'all' : ''}" data-ob="tops" data-multi="1">${D.addons.map((a, i) => `<button class="${i >= 9 ? 'xt' : ''}" data-v="${esc(a.key)}">${esc(String(a.name).replace(/^เพิ่ม\s*/, ''))} <small>+${num(a.price)}</small></button>`).join('')}${D.addons.length > 9 ? `<button class="more" data-obmore>＋ ดูท็อปปิ้งอื่นอีก ${D.addons.length - 9} อย่าง ▾</button>` : ''}</div>` : ''}
     <div class="ob-l">อยากบอกร้านเพิ่ม <span>(ไม่บังคับ)</span></div>
-    <input class="ob-note" id="obNote" maxlength="80" placeholder="${drink ? 'เช่น น้ำแข็งน้อย, ไม่ใส่วิป' : 'เช่น อุ่นร้อน'}">
+    ${drink ? `<div class="ob-chips nq">${NOTE_Q.map(t => `<button data-nq="${t}">${t}</button>`).join('')}</div>` : ''}
+    <input class="ob-note" id="obNote" maxlength="80" placeholder="${drink ? 'แตะด้านบน หรือพิมพ์เอง เช่น ไม่ใส่วิป' : 'เช่น อุ่นร้อน'}">
     <div class="ob-foot"><div class="ob-q"><button data-obq="-1">−</button><b id="obQ">1</b><button data-obq="1">+</button></div>
       <button class="ob-add" data-cart="add">ใส่ตะกร้า <b id="obT">${num(itemPrice(it))} ฿</b></button></div></div>`;
 }
 function obRefresh() { const q = $('#obQ'), t = $('#obT'); if (q) q.textContent = PICK.qty; if (t) t.textContent = num(itemPrice(PICK)) + ' ฿'; }
 document.addEventListener('click', e => {
+  const nq = e.target.closest('[data-nq]');
+  if (nq) { const inp = $('#obNote'), t = nq.dataset.nq; let a = inp.value.split(/\s*,\s*/).filter(Boolean);
+    a = a.includes(t) ? a.filter(x => x !== t) : a.concat(t); inp.value = a.join(', ').slice(0, 80); nq.classList.toggle('on', a.includes(t)); return; }
   const mo = e.target.closest('[data-obmore]'); if (mo) { mo.parentElement.classList.add('all'); mo.remove(); return; }
   const ch = e.target.closest('[data-ob] button');
   if (ch && PICK) { const g = ch.parentElement, k = g.dataset.ob;
@@ -674,7 +690,8 @@ function openCart() {
     <div class="cart-list">${CART.map((it, i) => { const m = D.menu.find(x => x.name === it.name) || {}; return `<div class="ci"><div class="ci-t"><b>${esc(nm(m))}${it.variant ? ' ' + esc(it.variant) : ''}</b>
       <small>${[it.sweet && it.sweet.replace(/^\*+\s*|\s*\*+$/g, ''), (it.tops || []).map(k => '+' + ((D.addons.find(x => x.key === k) || {}).name || k)).join(' '), it.note && '📝 ' + esc(it.note)].filter(Boolean).join(' • ')}</small></div>
       <div class="ci-q"><button data-cart="dec" data-i="${i}">−</button><b>${it.qty}</b><button data-cart="inc" data-i="${i}">+</button></div><div class="ci-p">${num(itemPrice(it))}฿<button class="ci-x" data-cart="del" data-i="${i}" aria-label="ลบ">🗑</button></div></div>`; }).join('')}</div>
-    <div class="cart-tot">รวม <b>${num(cartTotal())} บาท</b><small>จ่ายที่ร้านตอนมารับ</small></div>
+    <div class="cart-tot">รวม <b>${num(cartTotal())} บาท</b>${payOn() ? '' : '<small>จ่ายที่ร้านตอนมารับ</small>'}</div>
+    ${payOn() ? `<label>วิธีจ่ายเงิน</label><div class="ob-chips paysel" id="cPay">${[['shop', '💵 จ่ายที่ร้าน', 'ตอนมารับ'], ['transfer', '📲 โอนจ่ายเลย', 'พร้อมเพย์ + แนบสลิป']].map(([v, t, s2]) => `<button type="button" data-pay="${v}" class="${(lsGet('bp_pay', 'shop')) === v ? 'on' : ''}">${t}<small>${s2}</small></button>`).join('')}</div>` : ''}
     <label>มารับเวลา</label><select id="cPick"><option value="">เร็วที่สุด</option></select>
     <label>ฝากบอกร้าน <span>(ไม่บังคับ)</span></label><input id="cNote" maxlength="150" placeholder="เช่น มารับพร้อมเพื่อน">
     <div class="who">${me.phone && me.bday ? `👤 สั่งในชื่อ <b>${esc(me.name || '')}</b> (${esc(me.phone)}) <a href="#" data-cart="who">เปลี่ยน</a>` : `<label>เบอร์โทรสมาชิก</label><input id="cPhone" type="tel" inputmode="numeric" maxlength="12" value="${esc(me.phone || '')}"><label>วันเกิด (ยืนยันตัวตน)</label>${bdSel()}
@@ -694,15 +711,16 @@ function sendOrder() {
     if (!/^0\d{8,9}$/.test(phone)) return err('กรอกเบอร์โทรที่สมัครสมาชิกไว้'); if (!bday || !bmonth) return err('เลือกวันและเดือนเกิด'); }
   if (!CART.length) return err('ยังไม่มีเมนูในตะกร้า');
   b.disabled = true; b.textContent = 'กำลังส่ง…'; err('');
-  const d = { phone, bday, bmonth, pickup: $('#cPick').value, note: $('#cNote').value, items: CART.map(it => ({ name:it.name, variant:it.variant, qty:it.qty, sweet:it.sweet, tops:it.tops, note:it.note })) };
+  const pay = payOn() && $('#cPay .on') ? $('#cPay .on').dataset.pay : 'shop'; lsSet('bp_pay', pay);
+  const d = { phone, bday, bmonth, pay, pickup: $('#cPick').value, note: $('#cNote').value, items: CART.map(it => ({ name:it.name, variant:it.variant, qty:it.qty, sweet:it.sweet, tops:it.tops, note:it.note })) };
   api('order', { d: JSON.stringify(d) }, r => {
     if (!r || !r.ok) { b.disabled = false; b.textContent = 'ส่งออเดอร์ 🛵'; return err((r && r.msg) || 'ส่งไม่สำเร็จ'); }
     lsSet('bp_member', Object.assign(me, { phone, bday, bmonth, name: me.name || r.name }));
-    const os = lsGet('bp_orders', []).filter(o => o.date === ymd()); os.push({ id:r.id, no:r.no, date:ymd(), status:'new', total:r.total, items: CART.map(it => Object.assign({}, it)) }); lsSet('bp_orders', os);
+    const os = lsGet('bp_orders', []).filter(o => o.date === ymd()); os.push({ id:r.id, no:r.no, date:ymd(), status:'new', total:r.total, pay: r.pay || 'shop', payStatus: r.pay === 'transfer' ? 'wait' : '', items: CART.map(it => Object.assign({}, it)) }); lsSet('bp_orders', os);
     CART = []; saveCart();
     openSheet(`<div class="mf"><div class="ok"><div class="big">🛵</div><h3>ส่งออเดอร์แล้ว!</h3><div class="no">${esc(r.no)}</div>
-      <div class="sub" style="margin-top:10px">รวม <b>${num(r.total)} บาท</b> • จ่ายที่ร้านตอนมารับ</div>
-      <div class="rule" id="oSt">⏳ รอร้านรับออเดอร์ — หน้านี้จะอัปเดตเอง</div>${ocActs(r.id)}<button class="go" data-mem="close">ดูเมนูต่อ</button></div></div>`);
+      <div class="sub" style="margin-top:10px">รวม <b>${num(r.total)} บาท</b> • ${r.pay === 'transfer' ? 'โอนพร้อมเพย์' : 'จ่ายที่ร้านตอนมารับ'}</div>
+      <div class="rule" id="oSt">⏳ รอร้านรับออเดอร์ — หน้านี้จะอัปเดตเอง</div>${r.pay === 'transfer' ? payBox({ id:r.id, no:r.no, total:r.total, payStatus:'wait' }) : ''}${ocActs(r.id)}<button class="go" data-mem="close">ดูเมนูต่อ</button></div></div>`);
     pollOrders();
   }, () => { b.disabled = false; b.textContent = 'ส่งออเดอร์ 🛵'; err('เชื่อมต่อไม่ได้ ลองใหม่อีกครั้ง'); });
 }
@@ -720,9 +738,56 @@ document.addEventListener('click', e => {
     else { closeItem(); drawCartBar(); toast('ยกเลิกออเดอร์ ' + (r.no || '') + ' แล้ว'); }
   }, () => { b.disabled = false; toast('เชื่อมต่อไม่ได้ ลองใหม่อีกครั้ง'); });
 });
+/* ---------- 💳 โอนจ่ายพร้อมเพย์ ---------- */
+const payOn = () => D.config && D.config.payOn === 'Y' && orderOn();
+const PAY_TXT = { wait:'💳 ยังไม่ได้แนบสลิป', slip:'🧾 ส่งสลิปแล้ว รอร้านตรวจยอด', paid:'💚 ร้านได้รับเงินแล้ว' };
+/** PromptPay (มาตรฐาน EMVCo ของ ธปท.) พร้อมจำนวนเงิน */
+function ppPayload(id, amt) {
+  const f = (t, v) => t + String(v.length).padStart(2, '0') + v, n = String(id).replace(/\D/g, '');
+  const acc = n.length >= 15 ? f('03', n) : n.length === 13 ? f('02', n) : f('01', ('0000000000000' + n.replace(/^0/, '66')).slice(-13));
+  let p = f('00', '01') + f('01', amt ? '12' : '11') + f('29', f('00', 'A000000677010111') + acc) + f('58', 'TH') + f('53', '764') + (amt ? f('54', Number(amt).toFixed(2)) : '') + '6304';
+  let c = 0xFFFF; for (let i = 0; i < p.length; i++) { c ^= p.charCodeAt(i) << 8; for (let j = 0; j < 8; j++) c = c & 0x8000 ? (c << 1) ^ 0x1021 : c << 1; c &= 0xFFFF; }
+  return p + c.toString(16).toUpperCase().padStart(4, '0');
+}
+const ppShow = id => { const n = String(id).replace(/\D/g, ''); return n.length === 10 ? n.replace(/^(\d{3})(\d{3})(\d{4})$/, '$1-$2-$3') : n.length === 13 ? n.replace(/^(\d)(\d{4})(\d{5})(\d{2})(\d)$/, '$1-$2-$3-$4-$5') : n; };
+function payBox(o) {
+  const c = D.config, Hs = 'https:' + '/' + '/';
+  return `<div class="paybox" data-pbid="${esc(o.id)}">
+    <div class="pb-h">📲 สแกนจ่ายพร้อมเพย์ <b>${num(o.total)} บาท</b></div>
+    <img class="pb-qr" alt="QR พร้อมเพย์" src="${Hs}api.qrserver.com/v1/create-qr-code/?margin=10&size=480x480&data=${encodeURIComponent(ppPayload(c.ppId, o.total))}">
+    <div class="pb-to">${c.ppName ? `ชื่อบัญชี <b>${esc(c.ppName)}</b><br>` : ''}พร้อมเพย์ <b>${esc(ppShow(c.ppId))}</b> <button type="button" class="pb-cp" data-ppcopy="${esc(String(c.ppId).replace(/\D/g, ''))}">คัดลอก</button></div>
+    <ol class="pb-steps"><li>แตะค้างที่ QR → <b>บันทึกรูป</b> (หรือแคปหน้าจอ)</li><li>เปิดแอปธนาคาร → สแกน → เลือกรูปจากคลังภาพ (ยอดเงินขึ้นให้เอง)</li><li>โอนเสร็จ กดปุ่มด้านล่างเพื่อแนบสลิป</li></ol>
+    <div class="pay-st ps-${esc(o.payStatus || 'wait')}" data-pst="${esc(o.id)}">${PAY_TXT[o.payStatus || 'wait']}</div>
+    <label class="go pb-up">📎 แนบสลิป<input type="file" accept="image/*" data-slip="${esc(o.id)}" hidden></label></div>`;
+}
+document.addEventListener('click', e => {
+  const cp = e.target.closest('[data-ppcopy]'); if (cp) { e.preventDefault(); try { navigator.clipboard.writeText(cp.dataset.ppcopy); toast('คัดลอกเลขพร้อมเพย์แล้ว'); } catch (x) { toast(cp.dataset.ppcopy); } return; }
+  const ps = e.target.closest('[data-pay]'); if (ps) { e.preventDefault(); ps.parentElement.querySelectorAll('button').forEach(b => b.classList.toggle('on', b === ps)); return; }
+  const po = e.target.closest('[data-payopen]'); if (po) { e.preventDefault(); const o = lsGet('bp_orders', []).find(x => x.id === po.dataset.payopen); if (o) openSheet(`<div class="mf"><h3>💳 จ่ายออเดอร์ ${esc(o.no)}</h3>${payBox(o)}<button class="go" data-mem="close" style="background:#eee;color:inherit">ปิด</button></div>`); }
+});
+function shrinkImg(file, max) {
+  return new Promise((ok, no) => { const fr = new FileReader(); fr.onerror = no; fr.onload = () => { const im = new Image(); im.onerror = no; im.onload = () => {
+    const k = Math.min(1, max / Math.max(im.width, im.height)), cv = document.createElement('canvas'); cv.width = Math.round(im.width * k); cv.height = Math.round(im.height * k);
+    cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height); ok(cv.toDataURL('image/jpeg', .82).split(',')[1]); }; im.src = fr.result; }; fr.readAsDataURL(file); });
+}
+document.addEventListener('change', async e => {
+  const inp = e.target.closest('[data-slip]'); if (!inp || !inp.files[0]) return;
+  const id = inp.dataset.slip, me = myMem() || {}, lab = inp.parentElement, st = document.querySelectorAll(`[data-pst="${id}"]`);
+  lab.classList.add('busy'); lab.firstChild.textContent = '⏳ กำลังส่งสลิป…';
+  let img; try { img = await shrinkImg(inp.files[0], 1400); } catch (x) { lab.classList.remove('busy'); lab.firstChild.textContent = '📎 แนบสลิป'; return toast('อ่านรูปไม่ได้ ลองเลือกใหม่'); }
+  inp.value = '';
+  api('slip', { phone: me.phone, id, img }, r => {
+    lab.classList.remove('busy');
+    if (!r || !r.ok) { lab.firstChild.textContent = '📎 แนบสลิป'; return toast((r && r.msg) || 'ส่งสลิปไม่สำเร็จ ลองใหม่'); }
+    const all = lsGet('bp_orders', []), o = all.find(x => x.id === id); if (o) { o.payStatus = r.payStatus; o.pay = 'transfer'; lsSet('bp_orders', all); }
+    st.forEach(el => { el.className = 'pay-st ps-' + r.payStatus; el.innerHTML = PAY_TXT[r.payStatus]; });
+    lab.firstChild.textContent = '📎 ส่งสลิปใหม่ (ถ้าส่งผิดรูป)'; document.querySelectorAll(`.oc-acts[data-oid="${id}"]`).forEach(x => x.remove());
+    toast('🧾 ส่งสลิปแล้ว ขอบคุณค่ะ');
+  }, () => { lab.classList.remove('busy'); lab.firstChild.textContent = '📎 แนบสลิป'; toast('เชื่อมต่อไม่ได้ ลองใหม่อีกครั้ง'); });
+});
 function openOrderStatus() {
   const os = lsGet('bp_orders', []).filter(o => o.date === ymd());
-  openSheet(`<div class="mf"><h3>🛵 ออเดอร์วันนี้</h3>${os.slice().reverse().map(o => `<div class="ost-w"><div class="ost"><b>${esc(o.no)}</b><span>${esc(ST_TXT[o.status] || '')}</span><small>${num(o.total)} ฿</small></div>${o.status === 'new' ? ocActs(o.id) : ''}</div>`).join('')}<button class="go" data-mem="close">ปิด</button></div>`);
+  openSheet(`<div class="mf"><h3>🛵 ออเดอร์วันนี้</h3>${os.slice().reverse().map(o => `<div class="ost-w"><div class="ost"><b>${esc(o.no)}</b><span>${esc(ST_TXT[o.status] || '')}</span><small>${num(o.total)} ฿</small></div>${o.pay === 'transfer' && o.status !== 'cancelled' ? `<div class="pay-st ps-${esc(o.payStatus || 'wait')}" data-pst="${esc(o.id)}">${PAY_TXT[o.payStatus || 'wait']}${o.payStatus !== 'paid' ? ` <a href="#" data-payopen="${esc(o.id)}">${o.payStatus === 'slip' ? 'ดู/ส่งสลิปใหม่' : 'โอน + แนบสลิป'}</a>` : ''}</div>` : ''}${o.status === 'new' && !/slip|paid/.test(o.payStatus || '') ? ocActs(o.id) : ''}</div>`).join('')}<button class="go" data-mem="close">ปิด</button></div>`);
   pollOrders();
 }
 let pollT;
@@ -731,7 +796,8 @@ function pollOrders() {
   const me = myMem() || {}, os = lsGet('bp_orders', []).filter(o => o.date === ymd() && !/picked|cancelled/.test(o.status));
   if (!os.length || !me.phone) { drawCartBar(); return; }
   api('ostat', { phone: me.phone, id: os.map(o => o.id).join(',') }, r => {
-    if (r && r.ok) { const all = lsGet('bp_orders', []); r.list.forEach(x => { const o = all.find(y => y.id === x.id); if (o) { if (o.status !== x.status && x.status === 'done') { toast('✅ ' + x.no + ' ทำเสร็จแล้ว มารับได้เลย'); try { navigator.vibrate && navigator.vibrate([200, 100, 200]); } catch (e) {} } o.status = x.status; } }); lsSet('bp_orders', all);
+    if (r && r.ok) { const all = lsGet('bp_orders', []); r.list.forEach(x => { const o = all.find(y => y.id === x.id); if (o) { if (x.payStatus && o.payStatus !== x.payStatus) { if (x.payStatus === 'paid') toast('💚 ' + x.no + ' ร้านได้รับเงินแล้ว ขอบคุณค่ะ'); o.payStatus = x.payStatus; o.pay = x.pay; document.querySelectorAll(`[data-pst="${o.id}"]`).forEach(el => { el.className = 'pay-st ps-' + x.payStatus; el.innerHTML = PAY_TXT[x.payStatus]; }); }
+      if (o.status !== x.status && x.status === 'done') { toast('✅ ' + x.no + ' ทำเสร็จแล้ว มารับได้เลย'); try { navigator.vibrate && navigator.vibrate([200, 100, 200]); } catch (e) {} } o.status = x.status; } }); lsSet('bp_orders', all);
       const st = $('#oSt'), last = all[all.length - 1]; if (st && last) st.textContent = ST_TXT[last.status] || '';
       all.forEach(o => { if (o.status !== 'new') document.querySelectorAll(`.oc-acts[data-oid="${o.id}"]`).forEach(x => x.remove()); }); }
     drawCartBar(); pollT = setTimeout(pollOrders, 20000);
@@ -753,10 +819,11 @@ function memCardHtml(c) {
     <div class="mb">${me ? '' : '<button data-mem="join">สมัครเลย</button>'}<button class="lk" data-mem="pts">${me ? 'เช็กแต้มของฉัน' : 'เป็นสมาชิกแล้ว? เช็กแต้ม'}</button></div></div>`;
 }
 function api(name, p, ok, fail) {
+  if (name === 'slip' && window.BP_API) { fetch(window.BP_API, { method:'POST', body: JSON.stringify(Object.assign({ api:'slip' }, p)) }).then(r => r.json()).then(ok).catch(fail); return; }
   if (window.BP_API) {
     const q = Object.keys(p).map(k => encodeURIComponent(k) + '=' + encodeURIComponent(p[k])).join('&');
     fetch(window.BP_API + (window.BP_API.indexOf('?') > -1 ? '&' : '?') + 'api=' + name + '&' + q, { cache:'no-store' }).then(r => r.json()).then(ok).catch(fail);
-  } else if (window.google && google.script && google.script.run) google.script.run.withSuccessHandler(ok).withFailureHandler(fail)[{ join:'joinMember', pts:'checkPoints', order:'placeOrder', ostat:'orderStatus', oinfo:'orderInfo', ocancel:'cancelOrder' }[name]](p);
+  } else if (window.google && google.script && google.script.run) google.script.run.withSuccessHandler(ok).withFailureHandler(fail)[{ join:'joinMember', pts:'checkPoints', order:'placeOrder', ostat:'orderStatus', oinfo:'orderInfo', ocancel:'cancelOrder', slip:'uploadSlip' }[name]](p);
   else fail(new Error('offline'));
 }
 const bdSel = () => `<div class="row"><select name="bday" required><option value="">วันที่</option>${Array.from({ length:31 }, (_, i) => `<option>${i + 1}</option>`).join('')}</select>
